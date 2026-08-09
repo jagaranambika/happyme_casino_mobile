@@ -31,6 +31,17 @@ abstract final class Endpoints {
   /// GET — the signed-in player's profile.
   static const String me = 'user/me';
 
+  /// GET — gold/sweep balances shown in the lobby header (≈ useUserProfile's
+  /// `/wallet-balance` query).
+  static const String walletBalance = 'wallet-balance';
+
+  /// GET — every lobby rail in one payload (≈ useLobbyGames). Works without a
+  /// token; sending one adds the `continuePlaying` rail.
+  static const String lobbyDashboard = 'lobby/dashboard';
+
+  /// GET — coin packages for the lobby's Quick Buy strip.
+  static const String quickBuy = 'coin-packages/quick-buy';
+
   /// POST — flips is_first_login off after the welcome flow.
   static const String onboardingComplete = 'user/onboarding-complete';
 }

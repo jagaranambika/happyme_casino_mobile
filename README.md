@@ -4,32 +4,157 @@ Android + iOS client, structured to mirror the `zuwa-casino` React app so the tw
 stay recognisable to the same developers. This milestone covers **authentication
 only**.
 
-## ⚠️ First run — generate the native shells
+## Running the app
 
-Flutter was not installed on the machine where this project was scaffolded, so
-`lib/`, `pubspec.yaml` and the tooling config are hand-written but the
-`android/` and `ios/` folders (Gradle files, `Info.plist`, the Xcode project)
-have **not** been generated. Those are machine-generated and must not be
-hand-written.
-
-Run this once, from inside this directory:
+The `android/`, `ios/` and `web/` shells are generated and committed. On a fresh
+clone you only need `flutter pub get`.
 
 ```bash
-flutter create . --platforms=android,ios --org com.happyme --project-name zuwa_casino_app
 flutter pub get
+flutter devices          # what can I run on right now?
+flutter doctor           # what is my toolchain missing?
+flutter run              # run on the only//default device
 ```
 
-`flutter create .` fills in only what is missing — it will not overwrite the
-`lib/` sources or `pubspec.yaml` dependencies already here.
+Bundle identifier is `com.zuwa.zuwa_casino_app`; the display name is
+**HappyMe Casino** on both platforms.
 
-Then:
+### Toolchain (macOS, one time)
 
 ```bash
-flutter run --dart-define=API_BASE_URL=https://dev.happymecasino.com --dart-define=AUTH_BASE=/api/
+brew install --cask flutter
 ```
 
-Nothing in `lib/` has been compiled or analysed yet. Expect `dart analyze` to
-surface small fixes on the first pass.
+Flutter also needs a JDK for Gradle. **Do not use the newest JDK** — Gradle 9.1
+(this project's wrapper) cannot read class files from JDK 26 and fails with
+`Unsupported class file major version 70`. Use JDK 21:
+
+```bash
+brew install openjdk@21
+flutter config --jdk-dir /opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+```
+
+Add to `~/.zshrc` so `adb` / `emulator` resolve in your shell:
+
+```bash
+export ANDROID_HOME="/opt/homebrew/share/android-commandlinetools"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export JAVA_HOME="/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+```
+
+### Android
+
+Install the SDK once — either Android Studio (GUI, includes the AVD manager) or
+the command-line tools alone:
+
+```bash
+brew install --cask android-studio            # GUI route
+brew install --cask android-commandlinetools  # CLI route (used below)
+
+sdkmanager "platform-tools" "emulator" "platforms;android-36" \
+           "build-tools;36.0.0" "system-images;android-36;google_apis_playstore;arm64-v8a"
+flutter doctor --android-licenses             # accept everything
+```
+
+Create and boot an emulator:
+
+```bash
+avdmanager create avd -n pixel_8_api36 \
+  -k "system-images;android-36;google_apis_playstore;arm64-v8a" -d pixel_8
+
+emulator -avd pixel_8_api36 &
+adb devices                    # wait for "device", ~30s
+flutter run -d emulator-5554
+```
+
+**Enable the hardware keyboard.** AVDs created from the CLI default to
+`hw.keyboard=no`, which silently swallows everything you type. Set it in
+`~/.android/avd/<name>.avd/config.ini` and reboot the emulator:
+
+```
+hw.keyboard=yes
+```
+
+On a physical device, enable USB debugging, plug in, accept the RSA prompt, then
+`flutter run -d <id from flutter devices>`.
+
+### iOS
+
+Requires **Xcode** (Mac App Store, ~10 GB + a similar amount of first-launch
+components). Homebrew cannot install it. After it lands:
+
+```bash
+sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
+sudo xcodebuild -runFirstLaunch
+brew install cocoapods
+(cd ios && pod install)
+
+open -a Simulator                    # or: xcrun simctl boot "iPhone 16"
+flutter run -d <simulator id>
+```
+
+For a physical iPhone you also need a signing team: open
+`ios/Runner.xcworkspace` in Xcode → Runner target → Signing & Capabilities →
+select your team, then `flutter run -d <device id>`.
+
+### Web (debugging only)
+
+Fastest loop for layout and widget work — no emulator, no Gradle:
+
+```bash
+flutter run -d chrome --web-port=5555
+flutter run -d web-server --web-port=5555   # no auto-launch; open the URL yourself
+flutter build web                            # static bundle → build/web/
+```
+
+Two caveats specific to web:
+
+- **API calls will usually fail with CORS errors.** Browsers enforce the
+  same-origin policy; Android and iOS do not. Unless the backend sends
+  `Access-Control-Allow-Origin` for `http://localhost:5555`, sign-in will not
+  complete. Web is for **UI work**, not for testing auth.
+- Geolocation goes through the browser permission prompt rather than the OS one.
+
+Running Android and web at once just needs two terminal tabs — Flutter drives one
+device per process. Keys in the run terminal: `r` hot reload, `R` hot restart,
+`q` quit.
+
+### Pointing at a different backend
+
+Defaults live in `lib/core/config/env.dart`
+(`https://dev.happymecasino.com` + `/api/`). Override per run:
+
+```bash
+flutter run --dart-define=API_BASE_URL=https://staging.happymecasino.com \
+            --dart-define=AUTH_BASE=/api/
+```
+
+### Checks
+
+```bash
+flutter analyze
+flutter test
+```
+
+### Release builds
+
+```bash
+flutter build apk --release          # or: appbundle, for Play
+flutter build ipa --release          # requires Xcode + signing
+```
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+| --- | --- |
+| `Unsupported class file major version 70` | JDK too new for Gradle. Use JDK 21 (see above). |
+| `Cannot reach the server. Check your connection.` | Emulator is in **airplane mode** (✈ in its status bar). `adb shell cmd connectivity airplane-mode disable`. |
+| Typing does nothing in the emulator | `hw.keyboard=no` in the AVD's `config.ini`. Set to `yes`, reboot. |
+| `No devices found` | Emulator not booted, or `adb` not on PATH. `emulator -avd <name> &` then `adb devices`. |
+| CORS errors in Chrome only | Expected — see the web section. Test auth on Android/iOS. |
+| `Unable to locate Android SDK` | `flutter config --android-sdk /opt/homebrew/share/android-commandlinetools`. |
+| 404 on `verify-phone-number` / `resend-verification` | Backend routes are not deployed. Handled gracefully — see *Backend status*. |
 
 ## Architecture
 
@@ -45,6 +170,8 @@ Deliberately parallel to the web app:
 | `src/routes/routes.tsx`        | `lib/core/router/app_router.dart` (go_router)      |
 | `src/zds/*`                    | `lib/shared/widgets/*`                             |
 | `src/pages/components/*`       | `lib/features/auth/presentation/screens/*`         |
+| `src/pages/Dashboard.tsx`      | `lib/features/lobby/presentation/screens/dashboard_screen.dart` |
+| `src/components/Navbar.tsx`    | `lib/features/lobby/presentation/widgets/lobby_header.dart` |
 | `useHappyMeMutation` hooks     | `lib/features/auth/data/auth_repository.dart`      |
 | React Query + context          | Riverpod (`auth_providers.dart`)                   |
 
@@ -93,6 +220,52 @@ is never enabled).
 | `/verify-phone-number`   | `VerifyPhoneNumberScreen`    | `POST auth/verify-phone-number` |
 | `/email-sent?type=`      | `EmailSentScreen`            | `POST resend-verification`    |
 | `/reset-success`         | `ResetSuccessScreen`         | —                             |
+| `/dashboard`             | `DashboardScreen` (lobby)    | `GET wallet-balance`          |
+
+### Route categories
+
+Three, not two — mirroring `routes.tsx`:
+
+- **`AppRoutes.public`** — the auth screens. Signed-out only; a signed-in player
+  is redirected to the lobby.
+- **`AppRoutes.open`** — currently just `/dashboard`. Reachable in **either**
+  state, because the lobby is the shop window: browsing players see the games
+  and convert from the header CTAs. `/dashboard` sits outside both guards in the
+  web app for the same reason.
+- Everything else — signed-in only, redirecting to `/login`.
+
+The app opens on `/dashboard`, matching the web `/` → `/dashboard` redirect.
+
+### Lobby signed-in vs signed-out
+
+**Two different pages**, not one page with variations. `Dashboard.tsx`
+early-returns `<LobbyDashboard />` when authenticated, so `DashboardScreen` does
+the same:
+
+| | Signed out | Signed in |
+| --- | --- | --- |
+| Screen | `dashboard_screen.dart` (marketing) | `lobby_dashboard.dart` (game lobby) |
+| Header right | Help + Log In + Sign Up | Notifications + menu (sign out) |
+| Wallet strip | hidden | GC / SC balances + Get Coins |
+
+**Signed out** — sections numbered as in `Dashboard.tsx`: hero carousel,
+Featured Games, Daily Bonuses, Why HappyMe, Ready to Win, FAQ, SiteFooter.
+"Real Wins, Real Players" is skipped because the web wraps it in `{false && …}`.
+
+**Signed in** — section order from `Lobby.tsx`: hero carousel, category nav,
+Continue Playing (only with history), Hottest Game Right Now, New Releases,
+Buying Features, Top Games, Missions banner, Best of HappyMe (ranked), Jackpot
+Games band, Revolver Games, All Games, Quick Buy, SiteFooter.
+
+Live data feeds three of these — `GET /lobby/dashboard` (all game rails, open to
+guests; a token adds `continuePlaying`), `GET /coin-packages/quick-buy`, and
+`GET /wallet-balance`. Game launch, coin purchases, promotions and the support
+centre have no mobile backend yet, so those controls open an explicit "coming
+soon" sheet rather than failing silently.
+
+Not ported from the web lobby: the promo-modal chain (How to Play → Daily
+Missions → Weekly Subscription → Invite → GC Loyalty), the side promotions
+rails, and the full `SidePanel` account menu.
 
 Flow notes carried over from web:
 
@@ -104,26 +277,47 @@ Flow notes carried over from web:
 - A 403 restriction (suspended / self-excluded) logs the player out and shows an
   inline banner on login, not a toast — same as `api.ts`.
 
-## Platform setup still required
+## Platform setup
 
-`flutter create` will not add these; they must be edited after generating:
+Already applied — listed so nobody strips them by regenerating:
 
-**iOS** — `ios/Runner/Info.plist`:
-```xml
-<key>NSLocationWhenInUseUsageDescription</key>
-<string>Your location confirms you can legally play in your state.</string>
-```
+**Android** (`android/app/src/main/AndroidManifest.xml`) — `INTERNET`,
+`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`. Flutter injects `INTERNET`
+into the *debug* and *profile* manifests only, so without the declaration in
+`main/` a **release build has no network at all**.
 
-**Android** — `android/app/src/main/AndroidManifest.xml`:
-```xml
-<uses-permission android:name="android.permission.INTERNET"/>
-<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
-<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
-```
+**iOS** (`ios/Runner/Info.plist`) — `NSLocationWhenInUseUsageDescription`.
+iOS terminates the app on a location request without one.
 
-`flutter_secure_storage` also needs `minSdkVersion 18`+ and, for the
-`encryptedSharedPreferences` option used here, `minSdkVersion 23`. Set it in
-`android/app/build.gradle`.
+`flutter_secure_storage` needs `minSdkVersion 23`+ for the
+`encryptedSharedPreferences` option used here. The Flutter default
+(`flutter.minSdkVersion`, currently 24) already satisfies it — only revisit if
+someone pins it lower in `android/app/build.gradle.kts`.
+
+## Backend status
+
+Verified against `https://dev.happymecasino.com/api/` with `curl`, independent
+of the app. **Three of the four auth flows are blocked server-side**, not in
+this client:
+
+| Flow | Endpoint | Status |
+| --- | --- | --- |
+| Signup | `POST register` | ✅ works (201) |
+| Login | `POST login` | ❌ HTTP 500 for every account |
+| Forgot password | `POST reset-password` | ❌ 400 `Unknown column 'last_activity_at' in 'field list'` |
+| Verify phone | `POST auth/verify-phone-number` | ❌ 404, route not deployed |
+| Resend | `POST resend-verification` | ❌ 404, route not deployed |
+| Verify OTP | `POST auth/verify-device-otp` | route exists; needs a real emailed code |
+| Commit reset | `POST emailModifyPassword` | route exists; needs a real emailed token |
+
+The login 500 and the `reset-password` SQL error look like one root cause — a
+pending DB migration on dev, with the login handler flattening the SQL failure
+into a generic *"Login failed. Please try again."*
+
+The two 404 routes are tolerated rather than fatal: `verifyPhoneNumber()` and
+`resendVerification()` return `false` instead of throwing, and the phone screen
+falls through to the OTP step. This matches the web app, where the same call is
+commented out in `VerifyPhoneNumber.tsx`.
 
 ## Not yet ported
 
@@ -139,8 +333,12 @@ Called out so nobody assumes parity:
   configured, or password reset cannot complete on device.
 - **Password reset on device** consequently does not work end to end yet — the
   screen is built and wired, but the token has no way in until deep links land.
-- **Logo asset.** Drop `assets/images/logo.png` in; `AuthLayout` falls back to a
-  text wordmark until then.
+- **Games, wallet, referrals, promotions.** The lobby renders its game grid from
+  the six sample tiles copied out of the web app's `public/assets/zuwa/games/`.
+  There is no games endpoint wired up, the category tabs only move the
+  highlight, and Get Coins / Play Now / Support open a "coming soon" sheet.
+- **Side panel.** The web `SidePanel` is a full account menu; the mobile menu
+  button currently opens a sheet with sign-out only.
 - **Google Sans Flex** is not redistributable. The font entry in `pubspec.yaml`
   is commented out and the platform default is used, so type will not match web
   pixel-for-pixel until the licensed files are added.

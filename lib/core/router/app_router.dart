@@ -14,7 +14,7 @@ import '../../features/auth/presentation/screens/reset_success_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/verify_otp_screen.dart';
 import '../../features/auth/presentation/screens/verify_phone_number_screen.dart';
-import '../theme/app_colors.dart';
+import '../../features/lobby/presentation/screens/dashboard_screen.dart';
 
 abstract final class AppRoutes {
   const AppRoutes._();
@@ -29,7 +29,8 @@ abstract final class AppRoutes {
   static const String verifyPhoneNumber = '/verify-phone-number';
   static const String dashboard = '/dashboard';
 
-  /// Reachable without a session — everything else redirects to /login.
+  /// Auth screens: reachable *only* without a session. A signed-in player
+  /// landing here is bounced to the lobby.
   static const Set<String> public = {
     login,
     register,
@@ -40,6 +41,11 @@ abstract final class AppRoutes {
     verifyOtp,
     verifyPhoneNumber,
   };
+
+  /// Reachable in either state. The lobby is the shop window — signed-out
+  /// players browse it and convert from there, exactly as `/dashboard` sits
+  /// outside both guards in the web app's routes.tsx.
+  static const Set<String> open = {dashboard};
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -52,7 +58,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(notifier.dispose);
 
   return GoRouter(
-    initialLocation: AppRoutes.login,
+    // Web redirects "/" to the lobby; the app opens straight there. Signed-out
+    // players land on the shop window rather than a login wall.
+    initialLocation: AppRoutes.dashboard,
     refreshListenable: notifier,
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
@@ -61,6 +69,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Still reading the Keychain — hold on the splash rather than flashing
       // the login screen at a signed-in player.
       if (auth.status == AuthStatus.unknown) return null;
+
+      // Open to everyone — no redirect either way.
+      if (AppRoutes.open.contains(path)) return null;
 
       final isPublic = AppRoutes.public.contains(path);
 
@@ -113,34 +124,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.dashboard,
-        builder: (_, __) => const _DashboardPlaceholder(),
+        builder: (_, __) => const DashboardScreen(),
       ),
     ],
   );
 });
-
-/// The lobby is out of scope for this milestone — this only proves the
-/// post-login redirect works end to end.
-class _DashboardPlaceholder extends ConsumerWidget {
-  const _DashboardPlaceholder();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        backgroundColor: AppColors.backgroundCanvas,
-        appBar: AppBar(title: const Text('Dashboard')),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text('Signed in.'),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: () =>
-                    ref.read(authControllerProvider.notifier).signOut(),
-                child: const Text('Sign out'),
-              ),
-            ],
-          ),
-        ),
-      );
-}

@@ -4,6 +4,10 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- geolocator: iOS hard-crashes on a location request with no usage
+	     description. Denial is fine — the coordinates fall back to 0/0. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location confirms you can legally play in your state.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

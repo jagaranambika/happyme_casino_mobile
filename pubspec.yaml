@@ -56,6 +56,11 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/images/games/
+    - assets/images/dashboard/
+    - assets/images/why/
+    - assets/images/social/
+    - assets/images/lobby/
   # The web app uses "Google Sans Flex", which is not redistributable. Drop the
   # licensed .ttf files into assets/fonts/ and uncomment to match web exactly;
   # until then the platform default (SF Pro / Roboto) is used.

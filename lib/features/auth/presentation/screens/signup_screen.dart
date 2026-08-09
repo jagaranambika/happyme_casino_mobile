@@ -14,6 +14,7 @@ import '../../../../shared/widgets/app_text.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../../shared/widgets/auth_layout.dart';
+import '../../../../shared/widgets/social_auth_row.dart';
 import '../providers/auth_providers.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
@@ -124,6 +125,9 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               color: TextColorToken.secondary,
               align: TextAlign.center,
             ),
+            const SizedBox(height: AppSpacing.s8),
+
+            const SocialAuthRow(),
             const SizedBox(height: AppSpacing.s8),
 
             AppTextField(

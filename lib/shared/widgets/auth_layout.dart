@@ -2,7 +2,9 @@
 // auth screen sits inside.
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radius.dart';
 import 'app_text.dart';
@@ -91,16 +93,24 @@ class _Wordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Drop the real logo at assets/images/logo.png to replace this. Rendering a
-    // text mark meanwhile keeps the screens usable without the binary asset.
-    return Image.asset(
-      'assets/images/logo.png',
-      height: 40,
-      errorBuilder: (_, __, ___) => const AppText(
-        'HappyMe',
-        variant: TextVariant.headingH2,
-        color: TextColorToken.brand,
-        weight: TextWeight.bold,
+    // Tapping the mark returns to the lobby, matching the web navbar's
+    // `onNavigateHome`. The text fallback keeps the screen usable if the asset
+    // ever goes missing.
+    return Semantics(
+      button: true,
+      label: 'HappyMe Casino, go to lobby',
+      child: GestureDetector(
+        onTap: () => context.go(AppRoutes.dashboard),
+        child: Image.asset(
+          'assets/images/logo.png',
+          height: 40,
+          errorBuilder: (_, __, ___) => const AppText(
+            'HappyMe',
+            variant: TextVariant.headingH2,
+            color: TextColorToken.brand,
+            weight: TextWeight.bold,
+          ),
+        ),
       ),
     );
   }

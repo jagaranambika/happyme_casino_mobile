@@ -1,4 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Flutter injects INTERNET into the debug and profile manifests only, so
+         it must be declared here or release builds have no network at all. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- geolocator: latitude/longitude are query params on /login and /register.
+         Both are optional at runtime — a denied permission falls back to 0/0. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+
     <application
         android:label="HappyMe Casino"
         android:name="${applicationName}"
