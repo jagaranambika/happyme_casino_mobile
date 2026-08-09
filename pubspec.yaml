@@ -1,0 +1,70 @@
+name: zuwa_casino_app
+description: Zuwa / HappyMe Casino mobile app (Android + iOS).
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State management — mirrors the web app's zustand store + react-query cache.
+  flutter_riverpod: ^2.5.1
+
+  # Routing with public/protected guards — mirrors src/routes/routes.tsx.
+  go_router: ^14.2.0
+
+  # HTTP with interceptors — mirrors src/lib/api.ts (axios).
+  dio: ^5.4.3+1
+
+  # JWT persistence — the web app uses localStorage; mobile uses the Keychain /
+  # Android Keystore instead, since the token is a bearer credential.
+  flutter_secure_storage: ^9.2.2
+
+  # deviceId / deviceName for the login + OTP payloads (≈ utils/finger-print.ts).
+  device_info_plus: ^10.1.0
+
+  # latitude/longitude query params on /login and /register (≈ utils/coordinate.ts).
+  geolocator: ^14.0.0
+
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+  # Generates the Android/iOS launcher icons from assets/icon/.
+  # Regenerate after changing the source art: dart run flutter_launcher_icons
+  flutter_launcher_icons: ^0.14.1
+
+# Launcher icon: teal "H" monogram in a gold ring on the app's navy canvas.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/app_icon.png
+  # Android adaptive icon: the navy canvas as the background layer, the mark
+  # (already inset to the safe zone) as the foreground.
+  adaptive_icon_background: "#060E1A"
+  adaptive_icon_foreground: assets/icon/app_icon_foreground.png
+  # iOS rejects icons with an alpha channel.
+  remove_alpha_ios: true
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+  # The web app uses "Google Sans Flex", which is not redistributable. Drop the
+  # licensed .ttf files into assets/fonts/ and uncomment to match web exactly;
+  # until then the platform default (SF Pro / Roboto) is used.
+  # fonts:
+  #   - family: GoogleSans
+  #     fonts:
+  #       - asset: assets/fonts/GoogleSans-Regular.ttf
+  #         weight: 400
+  #       - asset: assets/fonts/GoogleSans-Medium.ttf
+  #         weight: 600
+  #       - asset: assets/fonts/GoogleSans-Bold.ttf
+  #         weight: 700
