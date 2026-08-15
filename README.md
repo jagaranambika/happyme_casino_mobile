@@ -146,34 +146,34 @@ flutter build ipa --release          # requires Xcode + signing
 
 ## Troubleshooting
 
-| Symptom | Cause / fix |
-| --- | --- |
-| `Unsupported class file major version 70` | JDK too new for Gradle. Use JDK 21 (see above). |
-| `Cannot reach the server. Check your connection.` | Emulator is in **airplane mode** (✈ in its status bar). `adb shell cmd connectivity airplane-mode disable`. |
-| Typing does nothing in the emulator | `hw.keyboard=no` in the AVD's `config.ini`. Set to `yes`, reboot. |
-| `No devices found` | Emulator not booted, or `adb` not on PATH. `emulator -avd <name> &` then `adb devices`. |
-| CORS errors in Chrome only | Expected — see the web section. Test auth on Android/iOS. |
-| `Unable to locate Android SDK` | `flutter config --android-sdk /opt/homebrew/share/android-commandlinetools`. |
-| 404 on `verify-phone-number` / `resend-verification` | Backend routes are not deployed. Handled gracefully — see *Backend status*. |
+| Symptom                                              | Cause / fix                                                                                                 |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Unsupported class file major version 70`            | JDK too new for Gradle. Use JDK 21 (see above).                                                             |
+| `Cannot reach the server. Check your connection.`    | Emulator is in **airplane mode** (✈ in its status bar). `adb shell cmd connectivity airplane-mode disable`. |
+| Typing does nothing in the emulator                  | `hw.keyboard=no` in the AVD's `config.ini`. Set to `yes`, reboot.                                           |
+| `No devices found`                                   | Emulator not booted, or `adb` not on PATH. `emulator -avd <name> &` then `adb devices`.                     |
+| CORS errors in Chrome only                           | Expected — see the web section. Test auth on Android/iOS.                                                   |
+| `Unable to locate Android SDK`                       | `flutter config --android-sdk /opt/homebrew/share/android-commandlinetools`.                                |
+| 404 on `verify-phone-number` / `resend-verification` | Backend routes are not deployed. Handled gracefully — see _Backend status_.                                 |
 
 ## Architecture
 
 Deliberately parallel to the web app:
 
-| React (`zuwa-casino`)          | Flutter (here)                                    |
-| ------------------------------ | ------------------------------------------------- |
-| `src/index.css` tokens         | `lib/core/theme/app_colors.dart` (generated)       |
-| `tailwind.config.js` type scale| `lib/core/theme/app_typography.dart`               |
-| `src/lib/api.ts` (axios)       | `lib/core/network/api_client.dart` (dio)           |
-| `src/store/auth.store.ts`      | `lib/core/storage/auth_store.dart`                 |
-| `sessionStorage`               | `lib/core/storage/session_store.dart`              |
-| `src/routes/routes.tsx`        | `lib/core/router/app_router.dart` (go_router)      |
-| `src/zds/*`                    | `lib/shared/widgets/*`                             |
-| `src/pages/components/*`       | `lib/features/auth/presentation/screens/*`         |
-| `src/pages/Dashboard.tsx`      | `lib/features/lobby/presentation/screens/dashboard_screen.dart` |
-| `src/components/Navbar.tsx`    | `lib/features/lobby/presentation/widgets/lobby_header.dart` |
-| `useHappyMeMutation` hooks     | `lib/features/auth/data/auth_repository.dart`      |
-| React Query + context          | Riverpod (`auth_providers.dart`)                   |
+| React (`zuwa-casino`)           | Flutter (here)                                                  |
+| ------------------------------- | --------------------------------------------------------------- |
+| `src/index.css` tokens          | `lib/core/theme/app_colors.dart` (generated)                    |
+| `tailwind.config.js` type scale | `lib/core/theme/app_typography.dart`                            |
+| `src/lib/api.ts` (axios)        | `lib/core/network/api_client.dart` (dio)                        |
+| `src/store/auth.store.ts`       | `lib/core/storage/auth_store.dart`                              |
+| `sessionStorage`                | `lib/core/storage/session_store.dart`                           |
+| `src/routes/routes.tsx`         | `lib/core/router/app_router.dart` (go_router)                   |
+| `src/zds/*`                     | `lib/shared/widgets/*`                                          |
+| `src/pages/components/*`        | `lib/features/auth/presentation/screens/*`                      |
+| `src/pages/Dashboard.tsx`       | `lib/features/lobby/presentation/screens/dashboard_screen.dart` |
+| `src/components/Navbar.tsx`     | `lib/features/lobby/presentation/widgets/lobby_header.dart`     |
+| `useHappyMeMutation` hooks      | `lib/features/auth/data/auth_repository.dart`                   |
+| React Query + context           | Riverpod (`auth_providers.dart`)                                |
 
 ```
 lib/
@@ -210,17 +210,17 @@ is never enabled).
 
 ## Screens
 
-| Route                    | Screen                       | Endpoint                      |
-| ------------------------ | ---------------------------- | ----------------------------- |
-| `/login`                 | `LoginScreen`                | `POST login`                  |
-| `/register`              | `SignupScreen`               | `POST register`               |
-| `/forgot-password`       | `ForgotPasswordScreen`       | `POST reset-password`         |
-| `/reset-password?token=` | `ResetPasswordScreen`        | `POST emailModifyPassword`    |
-| `/verify-otp`            | `VerifyOtpScreen`            | `POST auth/verify-device-otp` |
-| `/verify-phone-number`   | `VerifyPhoneNumberScreen`    | `POST auth/verify-phone-number` |
-| `/email-sent?type=`      | `EmailSentScreen`            | `POST resend-verification`    |
-| `/reset-success`         | `ResetSuccessScreen`         | —                             |
-| `/dashboard`             | `DashboardScreen` (lobby)    | `GET wallet-balance`          |
+| Route                    | Screen                    | Endpoint                        |
+| ------------------------ | ------------------------- | ------------------------------- |
+| `/login`                 | `LoginScreen`             | `POST login`                    |
+| `/register`              | `SignupScreen`            | `POST register`                 |
+| `/forgot-password`       | `ForgotPasswordScreen`    | `POST reset-password`           |
+| `/reset-password?token=` | `ResetPasswordScreen`     | `POST emailModifyPassword`      |
+| `/verify-otp`            | `VerifyOtpScreen`         | `POST auth/verify-device-otp`   |
+| `/verify-phone-number`   | `VerifyPhoneNumberScreen` | `POST auth/verify-phone-number` |
+| `/email-sent?type=`      | `EmailSentScreen`         | `POST resend-verification`      |
+| `/reset-success`         | `ResetSuccessScreen`      | —                               |
+| `/dashboard`             | `DashboardScreen` (lobby) | `GET wallet-balance`            |
 
 ### Route categories
 
@@ -242,11 +242,11 @@ The app opens on `/dashboard`, matching the web `/` → `/dashboard` redirect.
 early-returns `<LobbyDashboard />` when authenticated, so `DashboardScreen` does
 the same:
 
-| | Signed out | Signed in |
-| --- | --- | --- |
-| Screen | `dashboard_screen.dart` (marketing) | `lobby_dashboard.dart` (game lobby) |
-| Header right | Help + Log In + Sign Up | Notifications + menu (sign out) |
-| Wallet strip | hidden | GC / SC balances + Get Coins |
+|              | Signed out                          | Signed in                           |
+| ------------ | ----------------------------------- | ----------------------------------- |
+| Screen       | `dashboard_screen.dart` (marketing) | `lobby_dashboard.dart` (game lobby) |
+| Header right | Help + Log In + Sign Up             | Notifications + menu (sign out)     |
+| Wallet strip | hidden                              | GC / SC balances + Get Coins        |
 
 **Signed out** — sections numbered as in `Dashboard.tsx`: hero carousel,
 Featured Games, Daily Bonuses, Why HappyMe, Ready to Win, FAQ, SiteFooter.
@@ -263,9 +263,29 @@ guests; a token adds `continuePlaying`), `GET /coin-packages/quick-buy`, and
 centre have no mobile backend yet, so those controls open an explicit "coming
 soon" sheet rather than failing silently.
 
+### Side panel
+
+`SidePanel.tsx` ported to an end `Drawer`, opened by the header's hamburger —
+which gives the same right-edge slide plus scrim, swipe-to-close and
+back-button handling for free. Greeting (`nickname || first_name || "there"`),
+copyable public ID, the sidebar CoinsSwitcher, Get Coins / Redeem, and the
+GAMES / GENERAL / RESOURCES groups with the same expand behaviour ("All Games"
+open by default, the rest collapsed).
+
+`/games` is real: the same open `GET /lobby/dashboard` payload flattened and
+de-duplicated across rails, with search and provider filter chips. `?provider=`
+is honoured, so the panel's Revolver / Vegas links land pre-filtered.
+
+Every other panel destination — Favourite, Jackpot, Account History, Account
+Details, Activity Reminder, Gameplay Limits, Access Restrictions, Gameplay
+History, Push Notifications, Request Postal Code, Get Coins, Redeem, Support —
+resolves to a named scaffold saying the screen is not ported yet. They are
+registered routes rather than dead taps, and `test/side_panel_test.dart` asserts
+every link the panel makes has a matching `GoRoute`.
+
 Not ported from the web lobby: the promo-modal chain (How to Play → Daily
 Missions → Weekly Subscription → Invite → GC Loyalty), the side promotions
-rails, and the full `SidePanel` account menu.
+rails, and the destination pages listed above.
 
 Flow notes carried over from web:
 
@@ -283,7 +303,7 @@ Already applied — listed so nobody strips them by regenerating:
 
 **Android** (`android/app/src/main/AndroidManifest.xml`) — `INTERNET`,
 `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`. Flutter injects `INTERNET`
-into the *debug* and *profile* manifests only, so without the declaration in
+into the _debug_ and _profile_ manifests only, so without the declaration in
 `main/` a **release build has no network at all**.
 
 **iOS** (`ios/Runner/Info.plist`) — `NSLocationWhenInUseUsageDescription`.
@@ -300,19 +320,19 @@ Verified against `https://dev.happymecasino.com/api/` with `curl`, independent
 of the app. **Three of the four auth flows are blocked server-side**, not in
 this client:
 
-| Flow | Endpoint | Status |
-| --- | --- | --- |
-| Signup | `POST register` | ✅ works (201) |
-| Login | `POST login` | ❌ HTTP 500 for every account |
-| Forgot password | `POST reset-password` | ❌ 400 `Unknown column 'last_activity_at' in 'field list'` |
-| Verify phone | `POST auth/verify-phone-number` | ❌ 404, route not deployed |
-| Resend | `POST resend-verification` | ❌ 404, route not deployed |
-| Verify OTP | `POST auth/verify-device-otp` | route exists; needs a real emailed code |
-| Commit reset | `POST emailModifyPassword` | route exists; needs a real emailed token |
+| Flow            | Endpoint                        | Status                                                     |
+| --------------- | ------------------------------- | ---------------------------------------------------------- |
+| Signup          | `POST register`                 | ✅ works (201)                                             |
+| Login           | `POST login`                    | ❌ HTTP 500 for every account                              |
+| Forgot password | `POST reset-password`           | ❌ 400 `Unknown column 'last_activity_at' in 'field list'` |
+| Verify phone    | `POST auth/verify-phone-number` | ❌ 404, route not deployed                                 |
+| Resend          | `POST resend-verification`      | ❌ 404, route not deployed                                 |
+| Verify OTP      | `POST auth/verify-device-otp`   | route exists; needs a real emailed code                    |
+| Commit reset    | `POST emailModifyPassword`      | route exists; needs a real emailed token                   |
 
 The login 500 and the `reset-password` SQL error look like one root cause — a
 pending DB migration on dev, with the login handler flattening the SQL failure
-into a generic *"Login failed. Please try again."*
+into a generic _"Login failed. Please try again."_
 
 The two 404 routes are tolerated rather than fatal: `verifyPhoneNumber()` and
 `resendVerification()` return `false` instead of throwing, and the phone screen
@@ -327,7 +347,7 @@ Called out so nobody assumes parity:
   There is no SEON Flutter SDK wired up; the field is omitted and the backend
   treats it as optional. Add it before launch if fraud rules depend on it.
 - **Social sign-in.** Google / Facebook / Apple buttons are on the web login
-  card. Apple Sign-In is *mandatory* for App Store review if the others ship.
+  card. Apple Sign-In is _mandatory_ for App Store review if the others ship.
 - **Deep links.** `/reset-password?token=` and the email verification link are
   web URLs today. Universal Links (iOS) and App Links (Android) must be
   configured, or password reset cannot complete on device.

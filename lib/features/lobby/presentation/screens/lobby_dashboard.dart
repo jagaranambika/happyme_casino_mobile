@@ -18,6 +18,7 @@ import '../providers/lobby_providers.dart';
 import '../widgets/game_rail.dart';
 import '../widgets/hero_carousel.dart';
 import '../widgets/lobby_header.dart';
+import '../widgets/side_panel.dart';
 import '../widgets/lobby_sections.dart';
 
 class LobbyDashboard extends ConsumerWidget {
@@ -41,6 +42,7 @@ class LobbyDashboard extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundCanvas,
+      endDrawer: const SidePanel(),
       body: SafeArea(
         bottom: false,
         child: Column(

@@ -78,21 +78,52 @@ class UserProfile {
     required this.raw,
     this.email,
     this.nickname,
+    this.firstName,
+    this.publicUserId,
     this.isFirstLogin = false,
   });
 
   final Map<String, dynamic> raw;
   final String? email;
   final String? nickname;
+  final String? firstName;
+
+  /// The shareable player ID shown (and copyable) in the side panel.
+  final String? publicUserId;
+
   final bool isFirstLogin;
+
+  /// `nickname || first_name || "there"`, as the side panel greeting does.
+  String get greetingName {
+    for (final candidate in [nickname, firstName]) {
+      if (candidate != null && candidate.trim().isNotEmpty) return candidate;
+    }
+    return 'there';
+  }
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     final data = json['data'];
     final map = data is Map<String, dynamic> ? data : json;
+
+    // Identity fields sit under `identify_data` on /login and are flattened on
+    // some /user/me builds, so check both levels.
+    final identity = map['identify_data'];
+    final id = identity is Map ? identity : const {};
+
+    String? pick(String key) {
+      final direct = map[key];
+      if (direct is String && direct.trim().isNotEmpty) return direct;
+      final nested = id[key];
+      if (nested is String && nested.trim().isNotEmpty) return nested;
+      return null;
+    }
+
     return UserProfile(
       raw: map,
-      email: map['email'] as String?,
-      nickname: map['nickname'] as String?,
+      email: pick('email'),
+      nickname: pick('nickname'),
+      firstName: pick('first_name'),
+      publicUserId: pick('public_user_id') ?? pick('user_id'),
       isFirstLogin: map['is_first_login'] == true,
     );
   }

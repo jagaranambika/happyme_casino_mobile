@@ -97,7 +97,7 @@ class _SignedOutActions extends StatelessWidget {
         _IconCard(
           icon: Icons.help_outline,
           semanticLabel: 'Need help',
-          onTap: () => _showComingSoon(context, 'The support centre'),
+          onTap: () => context.go(AppRoutes.support),
         ),
         const SizedBox(width: AppSpacing.s2),
         AppButton(
@@ -132,7 +132,8 @@ class _SignedInActions extends ConsumerWidget {
         _IconCard(
           icon: Icons.menu,
           semanticLabel: 'Menu',
-          onTap: onMenuTap ?? () => _showAccountSheet(context, ref),
+          // Opens the SidePanel drawer on the enclosing Scaffold.
+          onTap: onMenuTap ?? () => Scaffold.of(context).openEndDrawer(),
         ),
       ],
     );
@@ -217,7 +218,7 @@ class _WalletStrip extends ConsumerWidget {
           size: AppButtonSize.sm,
           variant: AppButtonVariant.accent,
           icon: const Icon(Icons.account_balance_wallet, size: 16),
-          onPressed: () => _showComingSoon(context, 'Coin purchases'),
+          onPressed: () => context.go(AppRoutes.buyCoins),
         ),
       ],
     );
@@ -251,57 +252,4 @@ class _Balance extends StatelessWidget {
   }
 }
 
-void _showComingSoon(BuildContext context, String what) {
-  showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.backgroundSurface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xxl)),
-    ),
-    builder: (_) => Padding(
-      padding: const EdgeInsets.all(AppSpacing.s6),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppText('$what are coming soon',
-              variant: TextVariant.headingH5, weight: TextWeight.bold),
-          const SizedBox(height: AppSpacing.s2),
-          const AppText(
-            'This part of the lobby is not wired to the backend yet.',
-            variant: TextVariant.bodySm,
-            color: TextColorToken.secondary,
-            align: TextAlign.center,
-          ),
-        ],
-      ),
-    ),
-  );
-}
 
-/// Minimal stand-in for the web SidePanel — enough to sign out from the lobby.
-void _showAccountSheet(BuildContext context, WidgetRef ref) {
-  showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.backgroundSurface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xxl)),
-    ),
-    builder: (sheetContext) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: AppSpacing.s4),
-          ListTile(
-            leading: const Icon(Icons.logout, color: AppColors.textPrimary),
-            title: const AppText('Sign out', variant: TextVariant.bodyMd),
-            onTap: () async {
-              Navigator.of(sheetContext).pop();
-              await ref.read(authControllerProvider.notifier).signOut();
-            },
-          ),
-          const SizedBox(height: AppSpacing.s4),
-        ],
-      ),
-    ),
-  );
-}

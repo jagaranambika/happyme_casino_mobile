@@ -14,7 +14,9 @@ import '../../features/auth/presentation/screens/reset_success_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/verify_otp_screen.dart';
 import '../../features/auth/presentation/screens/verify_phone_number_screen.dart';
+import '../../features/account/presentation/screens/placeholder_screen.dart';
 import '../../features/lobby/presentation/screens/dashboard_screen.dart';
+import '../../features/lobby/presentation/screens/games_screen.dart';
 
 abstract final class AppRoutes {
   const AppRoutes._();
@@ -28,6 +30,22 @@ abstract final class AppRoutes {
   static const String verifyOtp = '/verify-otp';
   static const String verifyPhoneNumber = '/verify-phone-number';
   static const String dashboard = '/dashboard';
+
+  // ── Side-panel destinations ────────────────────────────────────────────────
+  static const String games = '/games';
+  static const String favourites = '/favourites';
+  static const String jackpot = '/jackpot';
+  static const String accountHistory = '/account-history';
+  static const String accountDetails = '/account-details';
+  static const String activityReminder = '/activity-reminder';
+  static const String gameplayLimits = '/gameplay-limits';
+  static const String accessRestrictions = '/access-restrictions';
+  static const String gameplayHistory = '/gameplay-history';
+  static const String pushNotifications = '/push-notifications';
+  static const String requestPostalCode = '/request-postal-code';
+  static const String buyCoins = '/buy-coins';
+  static const String redeem = '/redeem';
+  static const String support = '/support';
 
   /// Auth screens: reachable *only* without a session. A signed-in player
   /// landing here is bounced to the lobby.
@@ -44,8 +62,10 @@ abstract final class AppRoutes {
 
   /// Reachable in either state. The lobby is the shop window — signed-out
   /// players browse it and convert from there, exactly as `/dashboard` sits
-  /// outside both guards in the web app's routes.tsx.
-  static const Set<String> open = {dashboard};
+  /// outside both guards in the web app's routes.tsx. `/games` and `/support`
+  /// join it: the catalogue is public (`/lobby/dashboard` needs no token) and
+  /// support must be reachable by someone who cannot sign in.
+  static const Set<String> open = {dashboard, games, support};
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -126,6 +146,98 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.dashboard,
         builder: (_, __) => const DashboardScreen(),
       ),
+      GoRoute(
+        path: AppRoutes.games,
+        builder: (_, state) => GamesScreen(
+          provider: state.uri.queryParameters['provider'],
+        ),
+      ),
+
+      // Side-panel destinations. The web pages behind these have not been
+      // ported yet; each resolves to a named scaffold so the menu navigates
+      // end to end instead of dead-ending. See README "Not yet ported".
+      ..._placeholders,
     ],
   );
 });
+
+/// Route → (title, blurb) for the unported screens.
+const _placeholderRoutes = <String, (String, String, IconData)>{
+  AppRoutes.favourites: (
+    'Favourite',
+    'Games you have starred will collect here.',
+    Icons.favorite_border,
+  ),
+  AppRoutes.jackpot: (
+    'Jackpot',
+    'Jackpot games need a jackpot tag on the catalogue first.',
+    Icons.emoji_events_outlined,
+  ),
+  AppRoutes.accountHistory: (
+    'Account History',
+    'Purchases, redemptions and bonus activity.',
+    Icons.receipt_long_outlined,
+  ),
+  AppRoutes.accountDetails: (
+    'Account Details',
+    'Your profile, address and verification status.',
+    Icons.person_outline,
+  ),
+  AppRoutes.activityReminder: (
+    'Activity Reminder',
+    'Set a reminder that tells you how long you have been playing.',
+    Icons.alarm,
+  ),
+  AppRoutes.gameplayLimits: (
+    'Gameplay Limits',
+    'Daily, weekly and monthly limits on play and purchases.',
+    Icons.speed,
+  ),
+  AppRoutes.accessRestrictions: (
+    'Access Restrictions',
+    'Take a break or self-exclude from gameplay.',
+    Icons.lock_outline,
+  ),
+  AppRoutes.gameplayHistory: (
+    'Gameplay History',
+    'Every round you have played, with stakes and outcomes.',
+    Icons.history,
+  ),
+  AppRoutes.pushNotifications: (
+    'Push Notifications',
+    'Choose which alerts reach your device.',
+    Icons.notifications_none,
+  ),
+  AppRoutes.requestPostalCode: (
+    'Request Postal Code',
+    'Request a free postal entry code by mail.',
+    Icons.mail_outline,
+  ),
+  AppRoutes.buyCoins: (
+    'Get Coins',
+    'Coin packages and checkout.',
+    Icons.account_balance_wallet_outlined,
+  ),
+  AppRoutes.redeem: (
+    'Redeem',
+    'Turn Sweep Coins into prizes.',
+    Icons.card_giftcard,
+  ),
+  AppRoutes.support: (
+    'Support',
+    'FAQs and a form that raises a support ticket.',
+    Icons.headset_mic_outlined,
+  ),
+};
+
+List<GoRoute> get _placeholders => [
+      for (final entry in _placeholderRoutes.entries)
+        GoRoute(
+          path: entry.key,
+          builder: (_, __) => PlaceholderScreen(
+            title: entry.value.$1,
+            description: entry.value.$2,
+            icon: entry.value.$3,
+          ),
+        ),
+    ];
