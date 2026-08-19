@@ -2,12 +2,22 @@
 // Mirrors WalletBalanceResponse["data"] in src/types/wallet.ts.
 
 class WalletBalance {
-  const WalletBalance({required this.gold, required this.sweep});
+  const WalletBalance({
+    required this.gold,
+    required this.sweep,
+    this.withdrawable = '0.00',
+  });
 
   /// Already formatted for display — the web app renders these strings
   /// straight into the header rather than re-formatting numbers.
   final String gold;
   final String sweep;
+
+  /// `withdrawable_balance` — the game-won slice of SC that Redeem can cash
+  /// out. Always ≤ sweep.
+  final String withdrawable;
+
+  double get withdrawableAmount => double.tryParse(withdrawable) ?? 0;
 
   static const WalletBalance zero = WalletBalance(gold: '0.00', sweep: '0.00');
 
@@ -17,6 +27,7 @@ class WalletBalance {
     return WalletBalance(
       gold: _amount(map['gold'] ?? map['gc'] ?? map['gold_coins']),
       sweep: _amount(map['sweep'] ?? map['sc'] ?? map['sweep_coins']),
+      withdrawable: _amount(map['withdrawable_balance'] ?? 0),
     );
   }
 

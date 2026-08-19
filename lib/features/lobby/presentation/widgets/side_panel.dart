@@ -17,6 +17,7 @@ import '../../../../shared/widgets/app_text.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/wallet_models.dart';
+import '../providers/coin_provider.dart';
 import '../providers/lobby_providers.dart';
 
 class SidePanel extends ConsumerStatefulWidget {
@@ -360,20 +361,15 @@ class _CloseButton extends StatelessWidget {
 
 /// The sidebar variant of CoinsSwitcher: both balances stacked, the selected
 /// one highlighted.
-class _CoinsSwitcher extends StatefulWidget {
+class _CoinsSwitcher extends ConsumerWidget {
   const _CoinsSwitcher({required this.balance});
 
   final WalletBalance balance;
 
   @override
-  State<_CoinsSwitcher> createState() => _CoinsSwitcherState();
-}
-
-class _CoinsSwitcherState extends State<_CoinsSwitcher> {
-  bool _goldSelected = true;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Shared with the header switcher, so the two never disagree.
+    final selected = ref.watch(selectedCoinProvider);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.s1),
       decoration: BoxDecoration(
@@ -385,18 +381,20 @@ class _CoinsSwitcherState extends State<_CoinsSwitcher> {
         children: [
           _CoinRow(
             label: 'Gold Coins',
-            value: widget.balance.gold,
+            value: balance.gold,
             color: AppColors.brandHappyGold,
-            selected: _goldSelected,
-            onTap: () => setState(() => _goldSelected = true),
+            selected: selected == CoinKind.gold,
+            onTap: () =>
+                ref.read(selectedCoinProvider.notifier).state = CoinKind.gold,
           ),
           const SizedBox(height: 2),
           _CoinRow(
             label: 'Sweep Coins',
-            value: widget.balance.sweep,
+            value: balance.sweep,
             color: AppColors.textBrand,
-            selected: !_goldSelected,
-            onTap: () => setState(() => _goldSelected = false),
+            selected: selected == CoinKind.sweep,
+            onTap: () =>
+                ref.read(selectedCoinProvider.notifier).state = CoinKind.sweep,
           ),
         ],
       ),

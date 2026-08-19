@@ -137,6 +137,11 @@ class AuthController extends Notifier<AuthState> {
   void clearRestriction() =>
       state = state.copyWith(clearRestriction: true);
 
+  /// Re-reads /user/me. Called after Account Details saves so the side-panel
+  /// greeting picks up a changed nickname without a restart — the web does the
+  /// same with `queryClient.invalidateQueries(["/user/me"])`.
+  Future<void> refreshProfile() => _loadProfile();
+
   Future<void> _loadProfile() async {
     try {
       final profile = await ref.read(authRepositoryProvider).me();

@@ -5,11 +5,15 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/utils/external_links.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text.dart';
+import '../../../../shared/widgets/app_toast.dart';
 import '../../data/coin_package.dart';
 import '../../data/lobby_models.dart';
 import '../providers/lobby_providers.dart';
@@ -435,26 +439,55 @@ class _QuickBuyCard extends StatelessWidget {
   }
 }
 
-/// Port of SiteFooter in Page.tsx.
+/// One footer link. `href` leaves the app, `route` navigates in-app, and
+/// neither means the web has no destination for it yet either.
+class FooterLink {
+  const FooterLink(this.label, {this.href, this.route});
+
+  final String label;
+  final Uri? href;
+  final String? route;
+
+  bool get isInert => href == null && route == null;
+}
+
+/// Port of SiteFooter in Page.tsx, including FOOTER_COLUMNS.
 class SiteFooter extends StatelessWidget {
-  const SiteFooter({super.key, required this.onLink});
+  const SiteFooter({super.key, this.onInertTap});
 
-  final ValueChanged<String> onLink;
+  /// Called for links the web app leaves without a destination.
+  final ValueChanged<String>? onInertTap;
 
-  static const _columns = [
-    (
-      'LEGAL',
-      [
-        'Terms and Conditions',
-        'Your Privacy Choices',
-        'Privacy Policy',
-        'Sweeps Rules',
-        'State Eligibility',
-      ],
-    ),
-    ('SUPPORT', ['Support Center', 'FAQ', 'Responsible Gaming']),
-    ('SOCIALS', ['Facebook', 'Instagram', 'Discord']),
-  ];
+  static List<(String, List<FooterLink>)> get _columns => [
+        (
+          'LEGAL',
+          [
+            FooterLink('Terms and Conditions',
+                href: ExternalLinks.termsAndConditions),
+            const FooterLink('Your Privacy Choices'),
+            FooterLink('Privacy Policy', href: ExternalLinks.privacyPolicy),
+            FooterLink('Sweeps Rules', href: ExternalLinks.sweepsRules),
+            const FooterLink('State Eligibility'),
+          ],
+        ),
+        (
+          'SUPPORT',
+          [
+            const FooterLink('Support Center', route: AppRoutes.support),
+            const FooterLink('FAQ', route: AppRoutes.support),
+            FooterLink('Responsible Gaming',
+                href: ExternalLinks.responsibleGameplay),
+          ],
+        ),
+        (
+          'SOCIALS',
+          [
+            FooterLink('Facebook', href: ExternalLinks.facebook),
+            FooterLink('Instagram', href: ExternalLinks.instagram),
+            FooterLink('Discord', href: ExternalLinks.discord),
+          ],
+        ),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -468,13 +501,16 @@ class SiteFooter extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Image.asset(
-            'assets/images/logo.png',
-            height: 34,
-            errorBuilder: (_, __, ___) => const AppText(
-              'HappyMe',
-              variant: TextVariant.headingH5,
-              weight: TextWeight.bold,
+          GestureDetector(
+            onTap: () => context.go(AppRoutes.dashboard),
+            child: Image.asset(
+              'assets/images/logo.png',
+              height: 34,
+              errorBuilder: (_, __, ___) => const AppText(
+                'HappyMe',
+                variant: TextVariant.headingH5,
+                weight: TextWeight.bold,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.s4),
@@ -496,13 +532,25 @@ class SiteFooter extends StatelessWidget {
             const SizedBox(height: AppSpacing.s2),
             for (final link in links)
               InkWell(
-                onTap: () => onLink(link),
+                onTap: () => _follow(context, link),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.s1),
-                  child: AppText(
-                    link,
-                    variant: TextVariant.bodySm,
-                    color: TextColorToken.secondary,
+                  child: Row(
+                    children: [
+                      AppText(
+                        link.label,
+                        variant: TextVariant.bodySm,
+                        color: TextColorToken.secondary,
+                      ),
+                      if (link.href != null) ...[
+                        const SizedBox(width: AppSpacing.s1),
+                        const Icon(
+                          Icons.open_in_new,
+                          size: 12,
+                          color: AppColors.textTertiary,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -512,4 +560,31 @@ class SiteFooter extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Web uses <a href> for PDFs/socials and a router push for support links; the
+/// same split, with an honest message for the entries the web leaves dead.
+Future<void> _follow(BuildContext context, FooterLink link) async {
+  if (link.route != null) {
+    context.go(link.route!);
+    return;
+  }
+  if (link.href != null) {
+    final opened = await ExternalLinks.open(link.href!);
+    if (!opened && context.mounted) {
+      AppToast.show(
+        context,
+        title: 'Could not open ${link.label}',
+        description: 'No app on this device could handle that link.',
+        variant: ToastVariant.error,
+      );
+    }
+    return;
+  }
+  // No href in FOOTER_COLUMNS either — say so rather than doing nothing.
+  AppToast.show(
+    context,
+    title: '${link.label} is not available yet',
+    description: 'The web app has no destination for this link either.',
+  );
 }

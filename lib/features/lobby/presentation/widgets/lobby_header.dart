@@ -13,6 +13,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/wallet_models.dart';
+import '../providers/coin_provider.dart';
 import '../providers/lobby_providers.dart';
 
 class LobbyHeader extends ConsumerWidget {
@@ -174,16 +175,15 @@ class _WalletStrip extends ConsumerWidget {
     final balance =
         ref.watch(walletBalanceProvider).valueOrNull ?? WalletBalance.zero;
 
+    final selected = ref.watch(selectedCoinProvider);
+
     return Row(
       children: [
         Expanded(
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s3,
-              vertical: AppSpacing.s2,
-            ),
+            padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: AppColors.actionSecondaryDefault,
+              color: AppColors.backgroundSurfaceSunken,
               borderRadius: AppRadius.brFull,
               border: Border.all(color: AppColors.borderDefault),
             ),
@@ -194,18 +194,21 @@ class _WalletStrip extends ConsumerWidget {
                     label: 'GC',
                     value: balance.gold,
                     color: AppColors.brandHappyGold,
+                    active: selected == CoinKind.gold,
+                    onTap: () => ref
+                        .read(selectedCoinProvider.notifier)
+                        .state = CoinKind.gold,
                   ),
-                ),
-                Container(
-                  width: 1,
-                  height: 20,
-                  color: AppColors.borderDefault,
                 ),
                 Expanded(
                   child: _Balance(
                     label: 'SC',
                     value: balance.sweep,
                     color: AppColors.textBrand,
+                    active: selected == CoinKind.sweep,
+                    onTap: () => ref
+                        .read(selectedCoinProvider.notifier)
+                        .state = CoinKind.sweep,
                   ),
                 ),
               ],
@@ -216,7 +219,10 @@ class _WalletStrip extends ConsumerWidget {
         AppButton(
           label: 'Get Coins',
           size: AppButtonSize.sm,
-          variant: AppButtonVariant.accent,
+          // Navbar.tsx swaps the button treatment with the selected coin.
+          variant: selected == CoinKind.gold
+              ? AppButtonVariant.accent
+              : AppButtonVariant.primary,
           icon: const Icon(Icons.account_balance_wallet, size: 16),
           onPressed: () => context.go(AppRoutes.buyCoins),
         ),
@@ -225,29 +231,71 @@ class _WalletStrip extends ConsumerWidget {
   }
 }
 
+/// One segment of the switcher. The selected one gets the filled pill and a
+/// coloured ring; the other stays transparent with secondary text.
 class _Balance extends StatelessWidget {
-  const _Balance({required this.label, required this.value, required this.color});
+  const _Balance({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.active,
+    required this.onTap,
+  });
 
   final String label;
   final String value;
   final Color color;
+  final bool active;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(Icons.monetization_on, size: 16, color: color),
-        const SizedBox(width: AppSpacing.s1),
-        Flexible(
-          child: AppText(
-            '$label $value',
-            variant: TextVariant.labelSm,
-            weight: TextWeight.bold,
-            overflow: TextOverflow.ellipsis,
+    return Semantics(
+      selected: active,
+      button: true,
+      child: Material(
+        color: active
+            ? AppColors.backgroundSurfaceRaised
+            : Colors.transparent,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.brFull,
+          side: BorderSide(
+            color: active ? color : Colors.transparent,
           ),
         ),
-      ],
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s2,
+              vertical: AppSpacing.s2,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.monetization_on,
+                  size: 16,
+                  color: active ? color : AppColors.textTertiary,
+                ),
+                const SizedBox(width: AppSpacing.s1),
+                Flexible(
+                  child: AppText(
+                    '$label $value',
+                    variant: TextVariant.labelSm,
+                    weight: active ? TextWeight.bold : TextWeight.regular,
+                    color: active
+                        ? TextColorToken.primary
+                        : TextColorToken.tertiary,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

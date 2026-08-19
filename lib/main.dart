@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'features/promos/presentation/providers/promo_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,5 +15,14 @@ Future<void> main() async {
   ]);
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
 
-  runApp(const ProviderScope(child: ZuwaCasinoApp()));
+  // Promo gating flags are read synchronously by the popup chain, so resolve
+  // SharedPreferences before the first frame rather than racing it.
+  final promoPrefs = await loadPromoPrefs();
+
+  runApp(
+    ProviderScope(
+      overrides: [promoPrefsProvider.overrideWithValue(promoPrefs)],
+      child: const ZuwaCasinoApp(),
+    ),
+  );
 }

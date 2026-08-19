@@ -19,6 +19,8 @@ import '../widgets/game_rail.dart';
 import '../widgets/hero_carousel.dart';
 import '../widgets/lobby_header.dart';
 import '../widgets/side_panel.dart';
+import '../../../promos/presentation/promo_chain.dart';
+import '../../../promos/presentation/widgets/promotions_rail.dart';
 import '../widgets/lobby_sections.dart';
 
 class LobbyDashboard extends ConsumerWidget {
@@ -43,7 +45,9 @@ class LobbyDashboard extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.backgroundCanvas,
       endDrawer: const SidePanel(),
-      body: SafeArea(
+      // Drives the automatic popup sequence once the profile gate is ready.
+      body: PromoChain(
+        child: SafeArea(
         bottom: false,
         child: Column(
           children: [
@@ -63,10 +67,12 @@ class LobbyDashboard extends ConsumerWidget {
                   children: [
                     HeroCarousel(
                       claimLabel: 'Claim Welcome Offer',
-                      onClaim: () => _comingSoon(context, 'Coin purchases'),
+                      onClaim: () => context.go(AppRoutes.buyCoins),
                     ),
                     const SizedBox(height: AppSpacing.s6),
                     const _CategoryNav(),
+                    const SizedBox(height: AppSpacing.s6),
+                    const PromotionsRail(),
                     const SizedBox(height: AppSpacing.s8),
 
                     if (async.hasError) ...[
@@ -97,7 +103,7 @@ class LobbyDashboard extends ConsumerWidget {
                       games: sections.newReleases,
                       onPlay: play,
                       loading: loading,
-                      onViewAll: () => _comingSoon(context, 'The game catalogue'),
+                      onViewAll: () => context.go(AppRoutes.games),
                     ),
                     GameRail(
                       icon: '🎁',
@@ -105,7 +111,7 @@ class LobbyDashboard extends ConsumerWidget {
                       games: sections.buyingFeatures,
                       onPlay: play,
                       loading: loading,
-                      onViewAll: () => _comingSoon(context, 'The game catalogue'),
+                      onViewAll: () => context.go(AppRoutes.games),
                     ),
                     GameRail(
                       icon: '⭐',
@@ -114,17 +120,16 @@ class LobbyDashboard extends ConsumerWidget {
                       onPlay: play,
                       loading: loading,
                       badges: const {1: 'HOT'},
-                      onViewAll: () => _comingSoon(context, 'The game catalogue'),
+                      onViewAll: () => context.go(AppRoutes.games),
                     ),
                     MissionsBanner(
-                      onCollect: () => _comingSoon(context, 'Daily missions'),
+                      onCollect: () => context.go(AppRoutes.rewardExtra),
                     ),
                     BestOfSection(
                       games: sections.bestOfHappyMe,
                       onPlay: play,
                       loading: loading,
-                      onSeeAll: () =>
-                          _comingSoon(context, 'The game catalogue'),
+                      onSeeAll: () => context.go(AppRoutes.games),
                     ),
                     CategoryBand(
                       title: 'Jackpot Games',
@@ -142,7 +147,7 @@ class LobbyDashboard extends ConsumerWidget {
                       onPlay: play,
                       loading: loading,
                       badges: const {0: 'NEW'},
-                      onViewAll: () => _comingSoon(context, 'The game catalogue'),
+                      onViewAll: () => context.go(AppRoutes.games),
                     ),
                     GameRail(
                       icon: '🎮',
@@ -150,17 +155,18 @@ class LobbyDashboard extends ConsumerWidget {
                       games: sections.allGames,
                       onPlay: play,
                       loading: loading,
-                      onViewAll: () => _comingSoon(context, 'The game catalogue'),
+                      onViewAll: () => context.go(AppRoutes.games),
                     ),
                     QuickBuySection(
-                      onBuy: (pkg) => _comingSoon(context, 'Coin purchases'),
+                      onBuy: (pkg) => context.go(AppRoutes.buyCoins),
                     ),
-                    SiteFooter(onLink: (label) => _comingSoon(context, label)),
+                    const SiteFooter(),
                   ],
                 ),
               ),
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -172,13 +178,14 @@ class LobbyDashboard extends ConsumerWidget {
 class _CategoryNav extends StatelessWidget {
   const _CategoryNav();
 
+  /// CATEGORIES from Lobby.tsx — label and destination.
   static const _items = [
-    ('🔍', 'Search Games'),
-    ('✨', 'New Games'),
-    ('👑', 'Jackpot'),
-    ('🎰', 'Classic Slots'),
-    ('🎯', 'Revolver'),
-    ('🌆', 'Vegas Games'),
+    ('🔍', 'Search Games', AppRoutes.games),
+    ('✨', 'New Games', '${AppRoutes.games}?provider=new'),
+    ('👑', 'Jackpot', '${AppRoutes.games}?provider=jackpot'),
+    ('🎰', 'Classic Slots', '${AppRoutes.games}?provider=slot'),
+    ('🎯', 'Revolver', '${AppRoutes.games}?provider=revolver'),
+    ('🌆', 'Vegas Games', '${AppRoutes.games}?provider=vegas'),
   ];
 
   @override
@@ -191,13 +198,13 @@ class _CategoryNav extends StatelessWidget {
       crossAxisSpacing: AppSpacing.s3,
       childAspectRatio: 1.35,
       children: [
-        for (final (icon, label) in _items)
+        for (final (icon, label, route) in _items)
           Material(
             color: AppColors.backgroundSurfaceRaised,
             borderRadius: AppRadius.brLg,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: () => _comingSoon(context, label),
+              onTap: () => context.go(route),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

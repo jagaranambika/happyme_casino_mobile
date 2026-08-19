@@ -17,7 +17,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text.dart';
-import '../../../../shared/widgets/app_toast.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/lobby_models.dart';
 import '../providers/lobby_providers.dart';
@@ -71,13 +70,7 @@ class DashboardScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.s10),
                   const _Faq(),
                   const SizedBox(height: AppSpacing.s10),
-                  SiteFooter(
-                    onLink: (label) => AppToast.show(
-                      context,
-                      title: '$label is not available yet',
-                      description: 'This part of the app is still being built.',
-                    ),
-                  ),
+                  const SiteFooter(),
                 ],
               ),
             ),
@@ -109,7 +102,7 @@ class _FeaturedGames extends ConsumerWidget {
           icon: '🎮',
           title: 'Featured Games',
           viewAllLabel: 'Browse All Games',
-          onViewAll: () => context.go(AppRoutes.register),
+          onViewAll: () => context.go(AppRoutes.games),
         ),
         if (async.isLoading)
           const SizedBox(
@@ -138,8 +131,9 @@ class _FeaturedGames extends ConsumerWidget {
             itemBuilder: (_, i) => GameCard(
               game: games[i],
               badge: _badges[i],
-              // Any game tap from the marketing page means "sign up first".
-              onTap: () => context.go(AppRoutes.register),
+              // Web sends browsing visitors to the catalogue, which then
+              // gates play behind sign-in.
+              onTap: () => context.go(AppRoutes.games),
             ),
           ),
       ],
@@ -477,11 +471,7 @@ class _Faq extends StatelessWidget {
         const SizedBox(height: AppSpacing.s4),
         AppButton(
           label: 'Help Center',
-          onPressed: () => AppToast.show(
-            context,
-            title: 'The support centre is not available yet',
-            description: 'It has not been built into the app.',
-          ),
+          onPressed: () => context.go(AppRoutes.support),
         ),
       ],
     );

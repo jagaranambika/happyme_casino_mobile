@@ -152,6 +152,14 @@ void main() {
         AppRoutes.redeem,
         AppRoutes.support,
         AppRoutes.login,
+        // Footer + lobby destinations.
+        AppRoutes.referral,
+        AppRoutes.gcLoyaltyBonus,
+        AppRoutes.weeklySubscription,
+        AppRoutes.rewardExtra,
+        AppRoutes.payin,
+        AppRoutes.orderComplete,
+        AppRoutes.payoutComplete,
       ];
 
       final container = ProviderContainer(

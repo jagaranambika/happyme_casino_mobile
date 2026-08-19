@@ -278,10 +278,109 @@ is honoured, so the panel's Revolver / Vegas links land pre-filtered.
 
 Every other panel destination — Favourite, Jackpot, Account History, Account
 Details, Activity Reminder, Gameplay Limits, Access Restrictions, Gameplay
-History, Push Notifications, Request Postal Code, Get Coins, Redeem, Support —
-resolves to a named scaffold saying the screen is not ported yet. They are
-registered routes rather than dead taps, and `test/side_panel_test.dart` asserts
-every link the panel makes has a matching `GoRoute`.
+History, Push Notifications, Request Postal Code, Get Coins, Redeem, plus the
+promo pages (Referral, GC Loyalty, Weekly Subscription, Reward Extra) and the
+checkout steps (Payin, Order Complete, Payout Complete) — resolves to a named
+scaffold saying the screen is not ported yet. They are registered routes rather
+than dead taps, and `test/side_panel_test.dart` asserts every link the panel
+makes has a matching `GoRoute`.
+
+### Wallet & account pages
+
+Three destinations are real ports rather than scaffolds:
+
+| Route | Web source | Backend |
+| --- | --- | --- |
+| `/buy-coins` | `BuyCoins.tsx` + `modal/BuyCoins/*` | `GET /coin-packages` |
+| `/account-history[/:tab]` | `AccountHistory/*` | `GET /breeze/payins`, `/breeze/payouts`, `/wallet-transactions` |
+| `/account-details` | `AccountDetails.tsx` | `GET /user/me`, `POST /updateProfile` |
+| `/redeem` | `Redeem.tsx` | `GET /breeze/customer/status`, `/breeze/payouts`; `POST /breeze/customer`, `/breeze/payout`, `/prizeout/session` |
+
+Get Coins has all three pill tabs:
+
+- **Buy Gold Coins** — live from `GET /coin-packages`. Checkout lives at
+  `/payin`, which is not ported, so Buy hands off there rather than faking a
+  charge.
+- **Daily Bonus** — hero, the three stat tiles (day streak, days left, GC
+  earned) and the streak calendar, wired to `GET /bonus/status` and
+  `POST /bonus/claim`. **Both routes 404 on dev**, so the tab renders an
+  explicit "not live yet" card naming the missing endpoint instead of an empty
+  calendar; it fills in unchanged once the backend ships them.
+- **Play For Free** — the four gradient cards, verbatim copy and colours.
+  Postal entry links to `/request-postal-code`, the social cards open the
+  profiles, and the Daily Bonus card switches tabs.
+
+Account History keeps the tab in the path, so
+`/account-history/bonus` deep-links straight to it.
+
+**Account Details** follows `AccountDetails.tsx`'s three-card flow: a **Profile**
+card (first/last name, nickname with its "Visible to other players" hint, phone)
+with **Discard** and **Save Changes** inside it; a **Verified information** card
+holding the locked email and date of birth plus the warning banner — *"To change
+the DOB and email address, please contact our support"* — that links to
+`/support?form=open`; and an **Address** card with the 50-state dropdown from
+`appConstant.ts`. The header is the web's "Go Back" arrow-plus-label, not a bare
+chevron. Saving writes the snake_case payload `/updateProfile` expects, then
+re-reads `/user/me` so a changed nickname reaches the side panel.
+
+**Redeem** is wired end to end for cash: `POST /breeze/payout` returns a hosted
+page, which opens in the browser here instead of the web's
+`window.location.href`. The one-time `POST /breeze/customer` profile is created
+on first cash-out, `/breeze/payouts` enforces one active withdrawal at a time,
+and the 100 SC floor gates the button. Only `withdrawable_balance` — the
+game-won slice of SC — is redeemable, which is why the header's SC total and the
+redeemable figure differ.
+
+Gift cards stop short: `POST /prizeout/session` returns an SDK **session**
+(`sessionId` + `widgetSdkUrl`), not a URL, because the picker is a JavaScript
+widget the web embeds. Using it on mobile needs a WebView host, so the button
+creates the session and says so rather than pretending to work.
+
+**Two API shape traps worth knowing.** `GET /coin-packages` returns snake_case
+with string decimals (`"price_usd": "11.99"`), while `GET
+/coin-packages/quick-buy` returns camelCase numbers for the same data — they
+need separate models. And `/user/me` returns the email under **`account`**, not
+`email`; `/login` nests it at `identify_data.email`. `UserProfile` reads both.
+
+### Selected coin
+
+`selectedCoinProvider` ports `store/coin.store.ts`: one shared value (defaulting
+to gold) driving both the header switcher and the side-panel switcher, so they
+can never disagree. The selected segment gets the filled pill and a coloured
+ring; the header's Get Coins button swaps treatment with it, as `Navbar.tsx`
+does.
+
+### Help Center
+
+`/support` is a real port of `Support.tsx`, with the three states the web serves
+from one route as nested go_router paths:
+
+| Route | Screen |
+| --- | --- |
+| `/support` | topics, search, popular searches |
+| `/support/:topicId` | that topic's sections and questions |
+| `/support/:topicId/:articleId` | one answer |
+| `/support?form=open` | opens Submit a Request straight away |
+
+Content is transcribed from `src/data/helpCenter.tsx` into
+`lib/features/support/data/help_center.dart` — all 6 topics and 25 articles,
+including the `**bold**` spans, which `HelpArticleBody` renders. Submit a
+Request posts the same payload to `POST /support/request` and works signed out,
+because someone locked out of their account is exactly who needs it.
+
+### Footer navigation
+
+`SiteFooter` reproduces `FOOTER_COLUMNS`, including which links actually go
+somewhere:
+
+- **PDFs** (Terms and Conditions, Privacy Policy, Sweeps Rules, Responsible
+  Gaming) open in the system browser via `url_launcher`, pointing at
+  `<API_BASE_URL>/assets/clause/…` — the same files the web serves. These carry
+  an external-link glyph.
+- **Support Center / FAQ** navigate in-app to `/support`.
+- **Your Privacy Choices, State Eligibility** have no `href` in the web app
+  either, so they say so rather than doing nothing.
+- **Socials** open the public profiles.
 
 Not ported from the web lobby: the promo-modal chain (How to Play → Daily
 Missions → Weekly Subscription → Invite → GC Loyalty), the side promotions

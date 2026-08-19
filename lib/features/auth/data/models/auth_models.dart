@@ -120,7 +120,8 @@ class UserProfile {
 
     return UserProfile(
       raw: map,
-      email: pick('email'),
+      // /login nests it as identify_data.email; /user/me calls it `account`.
+      email: pick('email') ?? pick('account'),
       nickname: pick('nickname'),
       firstName: pick('first_name'),
       publicUserId: pick('public_user_id') ?? pick('user_id'),

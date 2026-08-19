@@ -34,3 +34,6 @@ ios/Runner/GeneratedPluginRegistrant.*
 
 # Coverage
 coverage/
+
+# Store build artifacts (large binaries; regenerate with flutter build)
+store/android/

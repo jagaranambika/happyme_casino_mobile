@@ -42,6 +42,39 @@ abstract final class Endpoints {
   /// GET — coin packages for the lobby's Quick Buy strip.
   static const String quickBuy = 'coin-packages/quick-buy';
 
+  /// POST — raises a support ticket (Zendesk, server-side). Works signed out,
+  /// which is the point: someone locked out of their account still needs it.
+  static const String supportRequest = 'support/request';
+
+  /// GET — the full coin-package catalogue behind Get Coins.
+  static const String coinPackages = 'coin-packages';
+
+  /// Account History tabs.
+  static const String payins = 'breeze/payins';
+  static const String payouts = 'breeze/payouts';
+  static const String walletTransactions = 'wallet-transactions';
+
+  /// POST — Account Details form.
+  static const String updateProfile = 'updateProfile';
+
+  /// Redeem — Breeze cash payouts and the Prizeout gift-card widget session.
+  static const String breezeCustomerStatus = 'breeze/customer/status';
+  static const String breezeCustomer = 'breeze/customer';
+  static const String breezePayout = 'breeze/payout';
+  static const String prizeoutSession = 'prizeout/session';
+
+  /// Promotions behind the lobby popups and rail.
+  static const String dailyMissionStatus = 'daily-mission/status';
+  static const String gcLoyaltyStatus = 'gc-loyalty/status';
+  static const String subscriptionPlans = 'subscriptions/plans';
+  static const String rewardExtraPlans = 'reward-extra/plans';
+  static const String referralProfile = 'referral/profile';
+
+  /// Daily Bonus streak. Not deployed on dev yet — both 404 — so callers
+  /// treat that as "feature unavailable" rather than an error.
+  static const String bonusStatus = 'bonus/status';
+  static const String bonusClaim = 'bonus/claim';
+
   /// POST — flips is_first_login off after the welcome flow.
   static const String onboardingComplete = 'user/onboarding-complete';
 }

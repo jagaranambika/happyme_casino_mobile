@@ -14,9 +14,14 @@ import '../../features/auth/presentation/screens/reset_success_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/verify_otp_screen.dart';
 import '../../features/auth/presentation/screens/verify_phone_number_screen.dart';
+import '../../features/account/presentation/screens/account_details_screen.dart';
 import '../../features/account/presentation/screens/placeholder_screen.dart';
+import '../../features/wallet/presentation/screens/account_history_screen.dart';
+import '../../features/wallet/presentation/screens/buy_coins_screen.dart';
+import '../../features/wallet/presentation/screens/redeem_screen.dart';
 import '../../features/lobby/presentation/screens/dashboard_screen.dart';
 import '../../features/lobby/presentation/screens/games_screen.dart';
+import '../../features/support/presentation/screens/support_screen.dart';
 
 abstract final class AppRoutes {
   const AppRoutes._();
@@ -46,6 +51,13 @@ abstract final class AppRoutes {
   static const String buyCoins = '/buy-coins';
   static const String redeem = '/redeem';
   static const String support = '/support';
+  static const String referral = '/referral';
+  static const String gcLoyaltyBonus = '/gc-loyalty-bonus';
+  static const String weeklySubscription = '/weekly-subscription';
+  static const String rewardExtra = '/reward-extra';
+  static const String payin = '/payin';
+  static const String orderComplete = '/order-complete';
+  static const String payoutComplete = '/payout-complete';
 
   /// Auth screens: reachable *only* without a session. A signed-in player
   /// landing here is bounced to the lobby.
@@ -153,6 +165,60 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
 
+      // Help Center. Web serves all three states from /support with optional
+      // :topicId/:articleId segments; the nesting keeps the back stack right.
+      GoRoute(
+        path: AppRoutes.support,
+        builder: (_, state) => SupportScreen(
+          openForm: state.uri.queryParameters['form'] == 'open',
+        ),
+        routes: [
+          GoRoute(
+            path: ':topicId',
+            builder: (_, state) => SupportTopicScreen(
+              topicId: state.pathParameters['topicId']!,
+            ),
+            routes: [
+              GoRoute(
+                path: ':articleId',
+                builder: (_, state) => SupportArticleScreen(
+                  topicId: state.pathParameters['topicId']!,
+                  articleId: state.pathParameters['articleId']!,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+
+      GoRoute(
+        path: AppRoutes.buyCoins,
+        builder: (_, __) => const BuyCoinsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.redeem,
+        builder: (_, state) => RedeemScreen(
+          amount: state.uri.queryParameters['amount'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.accountDetails,
+        builder: (_, __) => const AccountDetailsScreen(),
+      ),
+      // /account-history[/:tab] — the tab lives in the path, as on the web.
+      GoRoute(
+        path: AppRoutes.accountHistory,
+        builder: (_, __) => const AccountHistoryScreen(),
+        routes: [
+          GoRoute(
+            path: ':tab',
+            builder: (_, state) => AccountHistoryScreen(
+              tab: state.pathParameters['tab'],
+            ),
+          ),
+        ],
+      ),
+
       // Side-panel destinations. The web pages behind these have not been
       // ported yet; each resolves to a named scaffold so the menu navigates
       // end to end instead of dead-ending. See README "Not yet ported".
@@ -172,16 +238,6 @@ const _placeholderRoutes = <String, (String, String, IconData)>{
     'Jackpot',
     'Jackpot games need a jackpot tag on the catalogue first.',
     Icons.emoji_events_outlined,
-  ),
-  AppRoutes.accountHistory: (
-    'Account History',
-    'Purchases, redemptions and bonus activity.',
-    Icons.receipt_long_outlined,
-  ),
-  AppRoutes.accountDetails: (
-    'Account Details',
-    'Your profile, address and verification status.',
-    Icons.person_outline,
   ),
   AppRoutes.activityReminder: (
     'Activity Reminder',
@@ -213,20 +269,40 @@ const _placeholderRoutes = <String, (String, String, IconData)>{
     'Request a free postal entry code by mail.',
     Icons.mail_outline,
   ),
-  AppRoutes.buyCoins: (
-    'Get Coins',
-    'Coin packages and checkout.',
-    Icons.account_balance_wallet_outlined,
+  AppRoutes.referral: (
+    'Refer a Friend',
+    'Share your referral link and earn when friends play.',
+    Icons.group_add_outlined,
   ),
-  AppRoutes.redeem: (
-    'Redeem',
-    'Turn Sweep Coins into prizes.',
-    Icons.card_giftcard,
+  AppRoutes.gcLoyaltyBonus: (
+    'GC Loyalty Bonus',
+    'Loyalty rewards that grow with how much you play.',
+    Icons.workspace_premium_outlined,
   ),
-  AppRoutes.support: (
-    'Support',
-    'FAQs and a form that raises a support ticket.',
-    Icons.headset_mic_outlined,
+  AppRoutes.weeklySubscription: (
+    'Weekly Subscription',
+    'A weekly coin drop for subscribers.',
+    Icons.calendar_month_outlined,
+  ),
+  AppRoutes.rewardExtra: (
+    'Daily Missions',
+    'Complete missions to earn extra rewards.',
+    Icons.military_tech_outlined,
+  ),
+  AppRoutes.payin: (
+    'Checkout',
+    'Payment step for a coin package.',
+    Icons.payment,
+  ),
+  AppRoutes.orderComplete: (
+    'Order Complete',
+    'Confirmation after a coin purchase.',
+    Icons.check_circle_outline,
+  ),
+  AppRoutes.payoutComplete: (
+    'Payout Complete',
+    'Confirmation after a prize redemption.',
+    Icons.savings_outlined,
   ),
 };
 

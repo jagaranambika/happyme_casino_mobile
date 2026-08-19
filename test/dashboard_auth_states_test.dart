@@ -8,6 +8,9 @@ import 'package:zuwa_casino_app/features/lobby/data/coin_package.dart';
 import 'package:zuwa_casino_app/features/lobby/data/lobby_models.dart';
 import 'package:zuwa_casino_app/features/lobby/data/wallet_models.dart';
 import 'package:zuwa_casino_app/features/lobby/presentation/providers/lobby_providers.dart';
+import 'package:zuwa_casino_app/features/promos/data/promo_prefs.dart';
+import 'package:zuwa_casino_app/features/promos/presentation/providers/promo_providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zuwa_casino_app/features/lobby/presentation/screens/dashboard_screen.dart';
 
 /// Stands in for the real controller so a test can pin the session state
@@ -94,6 +97,8 @@ Future<void> _pumpLobby(
           (ref) async => const WalletBalance(gold: '270000.00', sweep: '4.20'),
         ),
         quickBuyProvider.overrideWith((ref) async => _packages),
+        // The lobby mounts PromoChain, which reads these flags.
+        promoPrefsProvider.overrideWithValue(_prefs),
       ],
       child: MaterialApp.router(routerConfig: router),
     ),
@@ -102,7 +107,16 @@ Future<void> _pumpLobby(
   await tester.pump();
 }
 
+late PromoPrefs _prefs;
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    _prefs = PromoPrefs(await SharedPreferences.getInstance());
+  });
+
   group('dashboard forks on session', () {
     testWidgets('signed out shows the marketing page', (tester) async {
       await _pumpLobby(tester, signedIn: false);

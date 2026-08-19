@@ -24,6 +24,10 @@ class AppTextField extends StatefulWidget {
     this.autofillHints,
     this.enabled = true,
     this.maxLength,
+    this.maxLines = 1,
+    this.hint,
+    this.optional = false,
+    this.trailing,
   });
 
   final String label;
@@ -39,6 +43,18 @@ class AppTextField extends StatefulWidget {
   final Iterable<String>? autofillHints;
   final bool enabled;
   final int? maxLength;
+
+  /// >1 turns the field into a textarea (the support request description).
+  final int maxLines;
+
+  /// Helper line under the field, e.g. "Visible to other players".
+  final String? hint;
+
+  /// Renders an "(optional)" suffix beside the label, as FormInput does.
+  final bool optional;
+
+  /// Trailing adornment — the lock on the read-only verified fields.
+  final Widget? trailing;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -67,6 +83,12 @@ class _AppTextFieldState extends State<AppTextField> {
                 variant: TextVariant.labelMd,
                 color: TextColorToken.error,
               ),
+            if (widget.optional)
+              const AppText(
+                ' (optional)',
+                variant: TextVariant.labelSm,
+                color: TextColorToken.tertiary,
+              ),
           ],
         ),
         const SizedBox(height: AppSpacing.s2),
@@ -77,6 +99,7 @@ class _AppTextFieldState extends State<AppTextField> {
           obscureText: _hidden,
           enabled: widget.enabled,
           maxLength: widget.maxLength,
+          maxLines: widget.obscure ? 1 : widget.maxLines,
           textInputAction: widget.textInputAction,
           onFieldSubmitted: widget.onFieldSubmitted,
           autofillHints: widget.autofillHints,
@@ -98,7 +121,8 @@ class _AppTextFieldState extends State<AppTextField> {
                     size: 18,
                     color: AppColors.iconTertiary,
                   ),
-            suffixIcon: widget.obscure
+            suffixIcon: widget.trailing ??
+                (widget.obscure
                 ? IconButton(
                     icon: Icon(
                       _hidden
@@ -110,7 +134,7 @@ class _AppTextFieldState extends State<AppTextField> {
                     onPressed: () => setState(() => _hidden = !_hidden),
                     tooltip: _hidden ? 'Show password' : 'Hide password',
                   )
-                : null,
+                : null),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.s4,
               vertical: AppSpacing.s4,
@@ -125,6 +149,14 @@ class _AppTextFieldState extends State<AppTextField> {
             disabledBorder: _border(AppColors.borderSubtle),
           ),
         ),
+        if (widget.hint != null) ...[
+          const SizedBox(height: AppSpacing.s1),
+          AppText(
+            widget.hint!,
+            variant: TextVariant.bodyXs,
+            color: TextColorToken.tertiary,
+          ),
+        ],
       ],
     );
   }
