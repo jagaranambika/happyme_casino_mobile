@@ -8,6 +8,8 @@
 // JavaScript widget the web embeds. That needs a WebView host on mobile, so the
 // section says so rather than pretending to work.
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +24,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/app_toast.dart';
+import '../../../../shared/widgets/app_web_view.dart';
 import '../../../lobby/data/wallet_models.dart';
 import '../../../lobby/presentation/providers/lobby_providers.dart';
 import '../../data/redeem_models.dart';
@@ -113,13 +116,25 @@ class _RedeemScreenState extends ConsumerState<RedeemScreen> {
       final session = await ref.read(redeemRepositoryProvider)
           .createPrizeoutSession();
       if (!mounted) return;
-      AppToast.show(
-        context,
-        title: 'Gift cards need the Prizeout widget',
-        description: 'Session ${session.sessionId.split('-').first}… created, '
-            'but the picker is a web SDK that needs a WebView host.',
-        variant: ToastVariant.info,
+
+      // Prizeout hands back an SDK session, not a URL — the picker is a
+      // JavaScript widget. So we host it: a minimal page that loads their SDK
+      // and boots it with the session, served to the web view as a data: URL.
+      final page = _prizeoutHost(session);
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AppWebView(
+            url: Uri.dataFromString(
+              page,
+              mimeType: 'text/html',
+              encoding: utf8,
+            ).toString(),
+            title: 'Gift cards',
+            subtitle: 'Powered by Prizeout',
+          ),
+        ),
       );
+      if (mounted) ref.invalidate(walletBalanceProvider);
     } on ApiException catch (e) {
       if (!mounted) return;
       AppToast.show(
@@ -396,3 +411,44 @@ class _Panel extends StatelessWidget {
     );
   }
 }
+
+/// Minimal page that boots the Prizeout publisher SDK with a server-issued
+/// session. The web app embeds the same SDK directly in the DOM.
+String _prizeoutHost(PrizeoutSession s) => """
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#060E1A;color:#9DBCCC;
+    font-family:-apple-system,Roboto,sans-serif}
+  #msg{padding:24px;text-align:center;font-size:14px}
+  #prizeout{height:100%}
+</style>
+<div id="prizeout"></div>
+<div id="msg">Loading gift cards…</div>
+<script src="${s.widgetSdkUrl}"
+  onerror="document.getElementById('msg').textContent='Could not load the gift card widget.'"></script>
+<script>
+  window.addEventListener('load', function () {
+    try {
+      // Publisher SDK entry point; the exact global has varied by version, so
+      // probe rather than assume.
+      var sdk = window.PrizeoutSDK || window.prizeout || null;
+      if (!sdk || typeof sdk.init !== 'function') {
+        document.getElementById('msg').textContent =
+          'Gift cards are unavailable on this device.';
+        return;
+      }
+      document.getElementById('msg').style.display = 'none';
+      sdk.init({
+        env: '${s.env}',
+        partnerId: '${s.partnerId}',
+        sessionId: '${s.sessionId}',
+        target: document.getElementById('prizeout'),
+      });
+    } catch (e) {
+      document.getElementById('msg').textContent = String(e);
+    }
+  });
+</script>
+""";

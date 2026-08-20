@@ -30,25 +30,20 @@ class _VerifyPhoneNumberScreenState
   final _phone = TextEditingController();
   bool _agreed = false;
   bool _submitting = false;
+  bool _codeSent = false;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final account = ref.read(sessionStoreProvider).pendingAccount;
-      if (account == null || account.isEmpty) {
-        if (mounted) context.go(AppRoutes.login);
-      }
-    });
-  }
+  final _otpFormKey = GlobalKey<FormState>();
+  final _otp = TextEditingController();
 
   @override
   void dispose() {
+    _otp.dispose();
     _phone.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  /// Step 1 — send the SMS code.
+  Future<void> _sendCode() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     if (!_agreed) {
@@ -61,27 +56,59 @@ class _VerifyPhoneNumberScreenState
       return;
     }
 
-    final account = ref.read(sessionStoreProvider).pendingAccount;
-    if (account == null) return;
-
     setState(() => _submitting = true);
-
     try {
-      final sent = await ref.read(authRepositoryProvider).verifyPhoneNumber(
-            account: account,
-            phoneNumber: _phone.text.trim(),
-          );
+      await ref.read(authRepositoryProvider).sendPhoneOtp(_phone.text);
+      if (!mounted) return;
+      setState(() => _codeSent = true);
+      AppToast.show(
+        context,
+        title: 'Code sent',
+        description: 'We sent a verification code to ${_phone.text.trim()}.',
+        variant: ToastVariant.success,
+      );
+    } on ApiException catch (e) {
       if (!mounted) return;
       AppToast.show(
         context,
-        title: sent ? 'Code sent' : 'Continuing to verification',
-        description: sent
-            ? 'We sent a verification code to your phone.'
-            : 'Phone verification is not enabled yet — use the code from your '
-                'email to continue.',
-        variant: sent ? ToastVariant.success : ToastVariant.warning,
+        title: 'Could not send the code',
+        description: e.message,
+        variant: ToastVariant.error,
       );
-      context.go(AppRoutes.verifyOtp);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  /// Step 2 — confirm it. On success the backend flips is_phone_verified, so
+  /// the caller (a blocked game launch) can simply be retried.
+  Future<void> _confirmCode() async {
+    if (!(_otpFormKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _submitting = true);
+    try {
+      await ref.read(authRepositoryProvider).verifyPhoneOtp(
+            phoneNumber: _phone.text,
+            otp: _otp.text,
+          );
+      if (!mounted) return;
+
+      // Refresh so is_phone_verified is current everywhere.
+      await ref.read(authControllerProvider.notifier).refreshProfile();
+      if (!mounted) return;
+
+      AppToast.show(
+        context,
+        title: 'Phone verified',
+        description: 'You can start playing now.',
+        variant: ToastVariant.success,
+      );
+      // Back to whatever sent us here — typically the game that was blocked.
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(AppRoutes.dashboard);
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       AppToast.show(
@@ -125,9 +152,36 @@ class _VerifyPhoneNumberScreenState
               leadingIcon: Icons.phone_outlined,
               validator: Validators.phoneNumber,
               textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _submit(),
+              onFieldSubmitted: (_) => _sendCode(),
               autofillHints: const [AutofillHints.telephoneNumber],
             ),
+            if (_codeSent) ...[
+              const SizedBox(height: AppSpacing.s5),
+              Form(
+                key: _otpFormKey,
+                child: AppTextField(
+                  label: 'Verification code',
+                  controller: _otp,
+                  hintText: 'Enter the 6-digit code…',
+                  required: true,
+                  keyboardType: TextInputType.number,
+                  leadingIcon: Icons.sms_outlined,
+                  validator: Validators.otp,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _confirmCode(),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s2),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AppButton(
+                  label: 'Send a new code',
+                  variant: AppButtonVariant.link,
+                  size: AppButtonSize.xs,
+                  onPressed: _submitting ? null : _sendCode,
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.s6),
 
             // Consent & Terms panel
@@ -190,10 +244,14 @@ class _VerifyPhoneNumberScreenState
             const SizedBox(height: AppSpacing.s8),
 
             AppButton(
-              label: _submitting ? 'Sending…' : 'Send Code',
+              label: _codeSent
+                  ? (_submitting ? 'Verifying…' : 'Verify Code')
+                  : (_submitting ? 'Sending…' : 'Send Code'),
               fullWidth: true,
               loading: _submitting,
-              onPressed: _submitting ? null : _submit,
+              onPressed: _submitting
+                  ? null
+                  : (_codeSent ? _confirmCode : _sendCode),
             ),
           ],
         ),

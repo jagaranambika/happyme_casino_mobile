@@ -63,6 +63,19 @@ abstract final class Endpoints {
   static const String breezePayout = 'breeze/payout';
   static const String prizeoutSession = 'prizeout/session';
 
+  /// Phone verification. Gates game launch — the backend answers
+  /// PHONE_VERIFICATION_REQUIRED until the number is confirmed. These are the
+  /// live routes; the older `auth/verify-phone-number` is not deployed.
+  static const String sendPhoneOtp = 'phone-verification/send-otp';
+  static const String verifyPhoneOtp = 'phone-verification/verify-otp';
+
+  /// Game launch. Both answer with a hosted URL the client opens.
+  static const String revolverLaunch = 'revolver/launch';
+  static const String vegasLaunch = 'integrations/vegas-gaming/launch';
+
+  /// POST — Breeze deposit; returns the hosted checkout page.
+  static const String breezePayin = 'breeze/payin';
+
   /// Promotions behind the lobby popups and rail.
   static const String dailyMissionStatus = 'daily-mission/status';
   static const String gcLoyaltyStatus = 'gc-loyalty/status';

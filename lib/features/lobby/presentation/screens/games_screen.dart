@@ -12,9 +12,10 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../shared/widgets/app_text.dart';
-import '../../../auth/presentation/providers/auth_providers.dart';
+
 import '../../data/lobby_models.dart';
 import '../providers/lobby_providers.dart';
+import '../providers/play_game.dart';
 import '../widgets/game_rail.dart';
 
 class GamesScreen extends ConsumerStatefulWidget {
@@ -64,7 +65,6 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(lobbySectionsProvider);
     final sections = async.valueOrNull ?? LobbySections.empty;
-    final signedIn = ref.watch(authControllerProvider).isAuthenticated;
 
     var games = _catalogue(sections);
     if (_provider != null) {
@@ -187,15 +187,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
                           ),
                           itemBuilder: (_, i) => GameCard(
                             game: games[i],
-                            onTap: () {
-                              // Guests are sent to sign in first, as
-                              // useLobbyGames.playGame does.
-                              if (!signedIn) {
-                                context.go(AppRoutes.login);
-                                return;
-                              }
-                              _comingSoon(context, games[i].name);
-                            },
+                            onTap: () => playGame(context, ref, games[i]),
                           ),
                         ),
             ),
@@ -244,35 +236,3 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-void _comingSoon(BuildContext context, String what) {
-  showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.backgroundSurface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xxl)),
-    ),
-    builder: (_) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppText(
-              '$what is coming soon',
-              variant: TextVariant.headingH5,
-              weight: TextWeight.bold,
-              align: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.s2),
-            const AppText(
-              'Game launch is not wired to the backend yet.',
-              variant: TextVariant.bodySm,
-              color: TextColorToken.secondary,
-              align: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}

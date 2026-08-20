@@ -35,6 +35,7 @@ dependencies:
   # from /assets/clause/, and the social profiles.
   url_launcher: ^6.3.2
   shared_preferences: ^2.5.5
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:

@@ -97,33 +97,25 @@ class AuthRepository {
     return OtpResult.fromJson(json);
   }
 
-  /// Requests the SMS code. Returns false when the backend has no such route
-  /// yet — `/auth/verify-phone-number` currently 404s on dev, which is why the
-  /// same call is commented out in the web app's VerifyPhoneNumber.tsx. The
-  /// caller falls through to the OTP screen in that case rather than trapping
-  /// the player on a dead end.
-  Future<bool> verifyPhoneNumber({
-    required String account,
-    required String phoneNumber,
-  }) async {
-    try {
-      await _api.post(
-        Endpoints.verifyPhoneNumber,
-        body: {
-          'account': account,
-          'phoneNumber': phoneNumber,
-          'deviceId': await _deviceInfo.deviceId(),
-          'deviceName': await _deviceInfo.deviceName(),
-        },
-      );
-      return true;
-    } on ApiException catch (e) {
-      if (e.isMissingEndpoint) return false;
-      rethrow;
-    }
-  }
+  /// Sends the SMS code to [phoneNumber].
+  ///
+  /// The web's PhoneVerificationModal uses these same routes; the older
+  /// `auth/verify-phone-number` this once called is not deployed and 404s.
+  Future<void> sendPhoneOtp(String phoneNumber) =>
+      _api.post(Endpoints.sendPhoneOtp, body: {'phone': phoneNumber.trim()});
 
-  /// Same story as [verifyPhoneNumber] — `/resend-verification` is not
+  /// Confirms the code. On success the backend flips `is_phone_verified` and
+  /// the player is never asked again — including at game launch.
+  Future<void> verifyPhoneOtp({
+    required String phoneNumber,
+    required String otp,
+  }) =>
+      _api.post(Endpoints.verifyPhoneOtp, body: {
+        'phone': phoneNumber.trim(),
+        'otp': otp.trim(),
+      });
+
+  /// `/resend-verification` is not
   /// deployed, so report it rather than showing the player a raw "Not Found".
   Future<bool> resendVerification(String account) async {
     try {

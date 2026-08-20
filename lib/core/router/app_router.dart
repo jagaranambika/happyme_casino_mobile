@@ -17,7 +17,9 @@ import '../../features/auth/presentation/screens/verify_phone_number_screen.dart
 import '../../features/account/presentation/screens/account_details_screen.dart';
 import '../../features/account/presentation/screens/placeholder_screen.dart';
 import '../../features/wallet/presentation/screens/account_history_screen.dart';
+import '../../features/game/presentation/screens/game_play_screen.dart';
 import '../../features/wallet/presentation/screens/buy_coins_screen.dart';
+import '../../features/wallet/presentation/screens/payin_screen.dart';
 import '../../features/wallet/presentation/screens/redeem_screen.dart';
 import '../../features/lobby/presentation/screens/dashboard_screen.dart';
 import '../../features/lobby/presentation/screens/games_screen.dart';
@@ -56,6 +58,7 @@ abstract final class AppRoutes {
   static const String weeklySubscription = '/weekly-subscription';
   static const String rewardExtra = '/reward-extra';
   static const String payin = '/payin';
+  static const String play = '/play';
   static const String orderComplete = '/order-complete';
   static const String payoutComplete = '/payout-complete';
 
@@ -195,6 +198,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.buyCoins,
         builder: (_, __) => const BuyCoinsScreen(),
       ),
+      // /play/:gameId?provider=&currency=&name=
+      GoRoute(
+        path: '${AppRoutes.play}/:gameId',
+        builder: (_, state) => GamePlayScreen(
+          gameId: state.pathParameters['gameId']!,
+          provider: state.uri.queryParameters['provider'],
+          currency: state.uri.queryParameters['currency'],
+          name: state.uri.queryParameters['name'],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.payin,
+        builder: (_, state) => PayInScreen(
+          amount: state.uri.queryParameters['amount'],
+          gc: state.uri.queryParameters['gc'],
+          sc: state.uri.queryParameters['sc'],
+          description: state.uri.queryParameters['description'],
+        ),
+      ),
       GoRoute(
         path: AppRoutes.redeem,
         builder: (_, state) => RedeemScreen(
@@ -288,11 +310,6 @@ const _placeholderRoutes = <String, (String, String, IconData)>{
     'Daily Missions',
     'Complete missions to earn extra rewards.',
     Icons.military_tech_outlined,
-  ),
-  AppRoutes.payin: (
-    'Checkout',
-    'Payment step for a coin package.',
-    Icons.payment,
   ),
   AppRoutes.orderComplete: (
     'Order Complete',

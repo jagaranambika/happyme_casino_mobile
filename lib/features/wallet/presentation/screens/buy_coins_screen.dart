@@ -325,9 +325,17 @@ class _PackageCard extends StatelessWidget {
             label: 'Buy',
             size: AppButtonSize.xs,
             fullWidth: true,
-            // Checkout lives at /payin, which is not ported — hand off rather
-            // than fake a purchase.
-            onPressed: () => context.go(AppRoutes.payin),
+            onPressed: () => context.go(
+              Uri(
+                path: AppRoutes.payin,
+                queryParameters: {
+                  'amount': '${item.priceUsd}',
+                  'gc': '${item.goldCoins}',
+                  'sc': '${item.sweepCoins}',
+                  'description': item.name ?? 'Coin package',
+                },
+              ).toString(),
+            ),
           ),
         ],
       ),
